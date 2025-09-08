@@ -1,0 +1,4 @@
+# 小超市结算系统依赖包
+pyinstaller==5.13.2
+opencv-python==4.8.0.76
+# Tkinter 是 Python 标准库，不需要单独安装
