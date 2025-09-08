@@ -167,6 +167,11 @@ class SupermarketGUI:
         # 创建系统实例
         self.system = SupermarketSystem()
         
+        # 如果没有商品数据，初始化示例商品
+        if len(self.system.products) == 0:
+            self.system.initialize_sample_products()
+            messagebox.showinfo("初始化", "系统已初始化示例商品")
+        
         # 创建主界面
         self.create_main_frame()
         
@@ -218,6 +223,61 @@ class SupermarketGUI:
         # 更新购物车状态
         self.update_cart_status()
     
+    def _place_buttons_in_treeview(self, tree, widget, item_id):
+        """将小部件放置在Treeview的单元格中"""
+        try:
+            # 获取当前项的索引位置
+            item_idx = tree.index(item_id)
+            
+            # 尝试获取单元格的坐标
+            bbox = tree.bbox(item_id, "action")
+            
+            # 检查是否获取到了有效坐标
+            if bbox and len(bbox) == 4:
+                x, y, width, height = bbox
+                if x != -1 and y != -1:
+                    # 计算按钮框架的位置和大小，确保所有行都能正确显示
+                    widget.place(in_=tree, x=x+5, y=y+18, anchor="nw")
+            else:
+                # 获取Treeview的几何信息
+                tree_width = tree.winfo_width()
+                tree_y = tree.winfo_y()
+                
+                # 确保所有行都能正确显示，特别是第一行
+                if tree_width > 0:
+                    # 计算按钮的X位置（在操作列）
+                    x_pos = tree_width - 150
+                    # 计算按钮的Y位置，根据索引确保所有行都能显示
+                    y_pos = tree_y + 22 * (item_idx + 1)  # +1确保按钮在数据行
+                    
+                    # 放置按钮
+                    widget.place(in_=tree, x=x_pos, y=y_pos, anchor="nw")
+        except Exception as e:
+            # 发生异常时，使用备选方案，确保所有行都能显示按钮
+            try:
+                # 获取当前项的索引位置
+                item_idx = tree.index(item_id)
+                
+                # 获取Treeview的几何信息
+                tree_width = tree.winfo_width()
+                tree_y = tree.winfo_y()
+                
+                # 计算可靠的位置，确保所有行（包括第一行）都能显示
+                if tree_width == 0:
+                    tree_width = 600  # 使用默认宽度作为备选
+                
+                # 确保按钮在操作列
+                x_pos = tree_width - 150
+                # 根据索引位置计算Y坐标，确保第一行也能显示
+                y_pos = tree_y + 22 * (item_idx + 1)
+                
+                # 放置按钮
+                widget.place(in_=tree, x=x_pos, y=y_pos, anchor="nw")
+            except:
+                # 如果所有尝试都失败，使用固定位置
+                # 对于不同的行使用不同的Y位置，确保所有行都能看到
+                widget.place(in_=tree, x=450, y=50 + 22 * tree.index(item_id), anchor="nw")
+            
     def update_cart_status(self):
         """更新购物车状态显示，显示详细商品列表并支持删除和修改数量"""
         # 先清空购物车框架中的所有组件
@@ -295,58 +355,36 @@ class SupermarketGUI:
                         self.update_cart_status()
                 return delete_product
             
-            # 创建数量输入功能
-            def create_quantity_input_func(pid):
-                def on_quantity_change(event):
-                    entry = event.widget
-                    try:
-                        new_quantity = int(entry.get())
-                        if new_quantity > 0 and pid in self.system.cart:
-                            self.system.cart[pid][1] = new_quantity
-                            self.update_cart_status()
-                    except ValueError:
-                        # 输入不是有效的数字，恢复原始数量
-                        if pid in self.system.cart:
-                            entry.delete(0, tk.END)
-                            entry.insert(0, str(self.system.cart[pid][1]))
-                return on_quantity_change
-            
-            # 创建一个单独的框架来放置所有商品的控制元素
-            controls_frame = ttk.Frame(content_frame)
-            controls_frame.place(relx=0, rely=0, relwidth=1.0, relheight=1.0)
-            controls_frame.lower(tree)  # 确保控件框架在Treeview下方
-            
-            # 为每个商品创建数量输入框和操作按钮
-            for item in tree.get_children():
-                product_id = item_to_id[item]
-                current_quantity = self.system.cart[product_id][1]
+            # 创建操作按钮框架，放置在Treeview的"操作"列中
+            # 为每个商品创建操作按钮
+            for item_id, product_id in item_to_id.items():
+                # 获取商品信息
+                product, quantity = self.system.cart[product_id]
                 
-                # 获取Treeview中该行的坐标
-                bbox = tree.bbox(item)
-                if bbox:
-                    x, y, width, height = bbox
-                    
-                    # 创建数量输入框
-                    quantity_entry = ttk.Entry(controls_frame, width=5, justify=tk.CENTER)
-                    quantity_entry.insert(0, str(current_quantity))
-                    quantity_entry.bind('<Return>', create_quantity_input_func(product_id))
-                    quantity_entry.place(x=tree.winfo_x() + tree.column("quantity").width//2 - 20, y=y+2)
-                    
-                    # 创建操作按钮
-                    button_frame = ttk.Frame(controls_frame)
-                    button_frame.place(x=tree.winfo_x() + sum(tree.column(col).width for col in ["name", "price", "quantity", "subtotal"]) + 10, y=y)
-                    
-                    decrease_btn = ttk.Button(button_frame, text="-", width=3, 
-                                            command=create_decrease_func(product_id))
-                    decrease_btn.pack(side=tk.LEFT, padx=1)
-                    
-                    increase_btn = ttk.Button(button_frame, text="+", width=3, 
-                                            command=create_increase_func(product_id))
-                    increase_btn.pack(side=tk.LEFT, padx=1)
-                    
-                    delete_btn = ttk.Button(button_frame, text="删除", width=6, 
-                                          command=create_delete_func(product_id))
-                    delete_btn.pack(side=tk.LEFT, padx=1)
+                # 创建一个框架来放置操作按钮
+                action_frame = ttk.Frame(tree)
+                
+                # 减少按钮
+                decrease_btn = ttk.Button(action_frame, text="-", width=3, 
+                                        command=create_decrease_func(product_id))
+                decrease_btn.pack(side=tk.LEFT, padx=2)
+                
+                # 增加按钮
+                increase_btn = ttk.Button(action_frame, text="+", width=3, 
+                                        command=create_increase_func(product_id))
+                increase_btn.pack(side=tk.LEFT, padx=2)
+                
+                # 删除按钮
+                delete_btn = ttk.Button(action_frame, text="删除", width=6, 
+                                      command=create_delete_func(product_id))
+                delete_btn.pack(side=tk.LEFT, padx=5)
+                
+                # 将按钮框架放置在Treeview单元格中
+                tree.set(item_id, "action", "")  # 清空文本
+                tree.bind('<Configure>', lambda e: self._place_buttons_in_treeview(tree, action_frame, item_id))
+                
+                # 手动触发一次配置事件，确保按钮被放置
+                tree.event_generate('<Configure>')
             
             # 显示购物车总计
             total = self.system.calculate_total()

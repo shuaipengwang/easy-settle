@@ -1,0 +1,37 @@
+[
+  {
+    "product_id": "001",
+    "name": "可口可乐",
+    "price": 3.5,
+    "barcode": "6921168509256",
+    "image_path": null
+  },
+  {
+    "product_id": "002",
+    "name": "百事可乐",
+    "price": 3.5,
+    "barcode": "6901288050439",
+    "image_path": null
+  },
+  {
+    "product_id": "003",
+    "name": "农夫山泉",
+    "price": 2.0,
+    "barcode": "6921168509232",
+    "image_path": null
+  },
+  {
+    "product_id": "004",
+    "name": "康师傅红烧牛肉面",
+    "price": 4.5,
+    "barcode": "6921168509249",
+    "image_path": null
+  },
+  {
+    "product_id": "005",
+    "name": "德芙巧克力",
+    "price": 12.0,
+    "barcode": "6921168509263",
+    "image_path": null
+  }
+]
